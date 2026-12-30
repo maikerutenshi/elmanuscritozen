@@ -302,6 +302,90 @@ function buildPreviewPageHtml(entry, contentHtml, options = {}) {
 `;
 }
 
+function sortedPosts(posts) {
+  return [...(Array.isArray(posts) ? posts : [])].sort(
+    (a, b) => new Date(b.date) - new Date(a.date)
+  );
+}
+
+function buildStaticFeaturedCard(post) {
+  if (!post) return '';
+  const title = seoEscapeHtml(post.title || 'Entrada del blog');
+  const href = seoEscapeHtml(postPublicPath(post.id));
+  const cover = seoEscapeHtml(post.cover || 'zen_hero.png');
+  return `<a href="${href}" class="featured-card post-card-link">
+        <img src="${cover}" alt="${title}" class="featured-img" onerror="this.src='zen_hero.png'" />
+        <div class="featured-content">
+          <h2>${title}</h2>
+          <p>${seoEscapeHtml(String(post.excerpt || '').replace(/\s+/g, ' ').trim())}</p>
+        </div>
+      </a>`;
+}
+
+function buildStaticPostCard(post) {
+  const title = seoEscapeHtml(post.title || 'Entrada del blog');
+  const href = seoEscapeHtml(postPublicPath(post.id));
+  const cover = seoEscapeHtml(post.cover || 'zen_hero.png');
+  return `<a href="${href}" class="post-card post-card-link">
+        <img src="${cover}" alt="${title}" class="post-card-img" onerror="this.src='zen_hero.png'" />
+        <div class="post-card-body">
+          <h2>${title}</h2>
+          <p>${seoEscapeHtml(String(post.excerpt || '').replace(/\s+/g, ' ').trim())}</p>
+        </div>
+      </a>`;
+}
+
+function buildStaticArchiveItem(post) {
+  const title = seoEscapeHtml(post.title || 'Entrada del blog');
+  const href = seoEscapeHtml(postPublicPath(post.id));
+  const cover = seoEscapeHtml(post.cover || 'zen_hero.png');
+  const date = seoEscapeHtml(post.date || '');
+  return `<article class="archive-item" data-post-id="${seoEscapeHtml(post.id)}">
+        <img src="${cover}" alt="${title}" class="archive-item-img" onerror="this.src='zen_hero.png'" />
+        <div class="archive-item-body">
+          <h2 class="archive-item-heading">
+            <a href="${href}" class="archive-item-title">${title}</a>
+          </h2>
+          <div class="archive-item-meta">
+            <time datetime="${date}">${seoEscapeHtml(seoFormatDateEs(post.date))}</time>
+            <span class="archive-item-comments" data-comment-count>Comentarios</span>
+          </div>
+        </div>
+      </article>`;
+}
+
+function replaceMarkedSection(html, marker, content) {
+  const pattern = new RegExp(
+    `(<!-- ${marker}:inicio -->)[\\s\\S]*?(<!-- ${marker}:fin -->)`
+  );
+  if (!pattern.test(html)) {
+    throw new Error(`Falta el marcador ${marker} en la plantilla.`);
+  }
+  return html.replace(pattern, `$1\n${content}\n      $2`);
+}
+
+function buildStaticHomeHtml(indexHtml, posts) {
+  const ordered = sortedPosts(posts);
+  const withFeatured = replaceMarkedSection(
+    indexHtml,
+    'entradas-destacada',
+    ordered.length ? `      ${buildStaticFeaturedCard(ordered[0])}` : ''
+  );
+  return replaceMarkedSection(
+    withFeatured,
+    'entradas-recientes',
+    ordered.slice(1).map((post) => `      ${buildStaticPostCard(post)}`).join('\n')
+  );
+}
+
+function buildStaticArchiveHtml(archiveHtml, posts) {
+  return replaceMarkedSection(
+    archiveHtml,
+    'archivo-entradas',
+    sortedPosts(posts).map((post) => `      ${buildStaticArchiveItem(post)}`).join('\n')
+  );
+}
+
 function buildSitemapXml(posts) {
   const today = new Date().toISOString().slice(0, 10);
   const staticPages = [
@@ -350,6 +434,8 @@ if (typeof module !== 'undefined' && module.exports) {
     buildEntryPageHtml,
     buildPreviewPageHtml,
     buildSitemapXml,
+    buildStaticHomeHtml,
+    buildStaticArchiveHtml,
   };
 } else if (typeof window !== 'undefined') {
   window.ZEN_SEO = {
@@ -361,5 +447,7 @@ if (typeof module !== 'undefined' && module.exports) {
     buildEntryPageHtml,
     buildPreviewPageHtml,
     buildSitemapXml,
+    buildStaticHomeHtml,
+    buildStaticArchiveHtml,
   };
 }

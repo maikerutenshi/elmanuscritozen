@@ -25,7 +25,8 @@ async function loadPosts() {
     currentPosts = [];
   }
 
-  if (document.getElementById('posts-grid')) renderHomePage();
+  const postsGrid = document.getElementById('posts-grid');
+  if (postsGrid && !postsGrid.querySelector('.post-card-link')) renderHomePage();
   if (document.getElementById('archive-container')) renderArchivePage();
   redirectLegacyPostUrl();
 }
@@ -68,10 +69,16 @@ async function renderArchivePageAsync() {
   if (!container) return;
 
   const posts = [...currentPosts].sort((a, b) => new Date(b.date) - new Date(a.date));
-  container.innerHTML = '<p class="posts-empty">Cargando archivo…</p>';
+  const hasStaticArchive = Boolean(container.querySelector('.archive-item'));
+
+  if (!hasStaticArchive) {
+    container.innerHTML = '<p class="posts-empty">Cargando archivo…</p>';
+  }
 
   if (posts.length === 0) {
-    container.innerHTML = '<p class="posts-empty">El archivo está vacío por ahora.</p>';
+    if (!hasStaticArchive) {
+      container.innerHTML = '<p class="posts-empty">El archivo está vacío por ahora.</p>';
+    }
     return;
   }
 
@@ -80,13 +87,20 @@ async function renderArchivePageAsync() {
     commentCounts = await fetchCommentCountsForPosts(posts.map((post) => post.id));
   }
 
-  container.innerHTML = '';
-  posts.forEach((post) => {
-    container.insertAdjacentHTML(
-      'beforeend',
-      buildArchiveItem(post, commentCounts[post.id] ?? 0)
-    );
-  });
+  if (hasStaticArchive) {
+    container.querySelectorAll('.archive-item').forEach((item) => {
+      const count = item.querySelector('[data-comment-count]');
+      if (count) count.textContent = formatCommentCount(commentCounts[item.dataset.postId] ?? 0);
+    });
+  } else {
+    container.innerHTML = '';
+    posts.forEach((post) => {
+      container.insertAdjacentHTML(
+        'beforeend',
+        buildArchiveItem(post, commentCounts[post.id] ?? 0)
+      );
+    });
+  }
 
   const hint = document.getElementById('archive-hint');
   if (hint) hint.hidden = false;
@@ -95,7 +109,7 @@ async function renderArchivePageAsync() {
 function buildArchiveItem(post, commentCount) {
   const alt = escapeAttr(post.title || 'Entrada del blog');
   return `
-    <article class="archive-item">
+    <article class="archive-item" data-post-id="${escapeAttr(post.id)}">
       <img src="${escapeAttr(post.cover)}" alt="${alt}" class="archive-item-img" onerror="this.src='zen_hero.png'" />
       <div class="archive-item-body">
         <h2 class="archive-item-heading">
@@ -105,7 +119,7 @@ function buildArchiveItem(post, commentCount) {
         </h2>
         <div class="archive-item-meta">
           <time datetime="${escapeAttr(post.date)}">${formatArchiveDate(post.date)}</time>
-          <span class="archive-item-comments">${formatCommentCount(commentCount)}</span>
+          <span class="archive-item-comments" data-comment-count>${formatCommentCount(commentCount)}</span>
         </div>
       </div>
     </article>`;
