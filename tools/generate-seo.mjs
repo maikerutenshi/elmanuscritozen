@@ -14,7 +14,7 @@ const posts = JSON.parse(fs.readFileSync(path.join(root, 'posts/posts.json'), 'u
 for (const entry of posts) {
   const contentPath = path.join(root, entry.contentPath || `posts/${entry.id}/content.html`);
   const contentHtml = fs.readFileSync(contentPath, 'utf8');
-  const pageHtml = buildEntryPageHtml(entry, contentHtml);
+  const pageHtml = buildEntryPageHtml(entry, contentHtml, posts);
   const outDir = path.join(root, 'entrada', entry.id);
   fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(path.join(outDir, 'index.html'), pageHtml, 'utf8');
