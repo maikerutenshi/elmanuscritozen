@@ -9,7 +9,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
-const { buildEntryPageHtml, buildSitemapXml } = require('../admin-seo.js');
+const { buildEntryPageHtml, buildSitemapXml, buildStaticHomeHtml, buildStaticArchiveHtml } = require('../admin-seo.js');
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
@@ -178,6 +178,14 @@ function publishDueEntries() {
   writeJson(POSTS_INDEX, posts);
   writeJson(SCHEDULED_INDEX, remaining);
   fs.writeFileSync(SITEMAP, buildSitemapXml(posts), 'utf8');
+  for (const [file, builder] of [
+    ['index.html', buildStaticHomeHtml],
+    ['archivo.html', buildStaticArchiveHtml],
+  ]) {
+    const filePath = path.join(root, file);
+    const html = fs.readFileSync(filePath, 'utf8');
+    fs.writeFileSync(filePath, builder(html, posts), 'utf8');
+  }
 
   return published;
 }
