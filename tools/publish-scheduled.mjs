@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
 
 const require = createRequire(import.meta.url);
 const { buildEntryPageHtml, buildSitemapXml, buildStaticHomeHtml, buildStaticArchiveHtml } = require('../admin-seo.js');
@@ -144,6 +145,33 @@ function removeScheduledFolder(id) {
   fs.rmSync(dir, { recursive: true, force: true });
 }
 
+function commitStaticListPages() {
+  if (process.env.GITHUB_ACTIONS !== 'true') return;
+  try {
+    execFileSync('git', ['config', 'user.name', 'github-actions[bot]'], { cwd: root });
+    execFileSync(
+      'git',
+      ['config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com'],
+      { cwd: root }
+    );
+    execFileSync('git', ['add', 'index.html', 'archivo.html'], { cwd: root });
+    try {
+      execFileSync('git', ['diff', '--cached', '--quiet'], { cwd: root });
+      return;
+    } catch {
+      // Hay cambios en las listas: se guardan en un commit propio.
+    }
+    execFileSync(
+      'git',
+      ['commit', '-m', 'Actualizar enlaces estáticos de entradas'],
+      { cwd: root, stdio: 'inherit' }
+    );
+    execFileSync('git', ['push', 'origin', 'HEAD:main'], { cwd: root, stdio: 'inherit' });
+  } catch (err) {
+    console.warn('No se pudieron guardar las listas estáticas:', err.message);
+  }
+}
+
 function publishDueEntries() {
   const now = Date.now();
   const scheduled = readJson(SCHEDULED_INDEX, []);
@@ -186,6 +214,7 @@ function publishDueEntries() {
     const html = fs.readFileSync(filePath, 'utf8');
     fs.writeFileSync(filePath, builder(html, posts), 'utf8');
   }
+  commitStaticListPages();
 
   return published;
 }
