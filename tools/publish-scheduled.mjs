@@ -197,7 +197,7 @@ function publishDueEntries() {
     const contentHtml = fs.readFileSync(path.join(root, entry.contentPath), 'utf8');
     const outDir = path.join(root, 'entrada', entry.id);
     fs.mkdirSync(outDir, { recursive: true });
-    fs.writeFileSync(path.join(outDir, 'index.html'), buildEntryPageHtml(entry, contentHtml), 'utf8');
+    fs.writeFileSync(path.join(outDir, 'index.html'), buildEntryPageHtml(entry, contentHtml, posts), 'utf8');
     removeScheduledFolder(item.id);
     console.log(`Publicada: ${entry.id}`);
   }

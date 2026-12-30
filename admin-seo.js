@@ -134,7 +134,58 @@ function buildCoverFigureHtml(entry) {
         </figure>`;
 }
 
-function buildEntryPageHtml(entry, contentHtml) {
+
+const RELATED_STOPWORDS = new Set([
+  'para','como','cuando','donde','desde','sobre','entre','tambien','porque','esto','esta','este','estos','estas','una','unos','unas','los','las','del','que','con','sin','por','para','zen','budismo','budista','meditacion','practica','manuscrito'
+]);
+
+function relatedTokens(text) {
+  return new Set(
+    String(text || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .match(/[a-zñ]{4,}/g)
+      ?.filter((word) => !RELATED_STOPWORDS.has(word)) || []
+  );
+}
+
+function relatedPosts(entry, posts, limit = 3) {
+  const current = relatedTokens(`${entry.title} ${entry.excerpt || ''} ${entry.metaDescription || ''}`);
+  return [...(Array.isArray(posts) ? posts : [])]
+    .filter((post) => post.id !== entry.id)
+    .map((post) => {
+      const words = relatedTokens(`${post.title} ${post.excerpt || ''} ${post.metaDescription || ''}`);
+      let score = 0;
+      words.forEach((word) => { if (current.has(word)) score += 1; });
+      return { post, score };
+    })
+    .sort((a, b) => b.score - a.score || new Date(b.post.date) - new Date(a.post.date))
+    .slice(0, limit)
+    .map(({ post }) => post);
+}
+
+function buildRelatedPostsHtml(entry, posts) {
+  const related = relatedPosts(entry, posts);
+  if (!related.length) return '';
+  const cards = related.map((post) => {
+    const title = seoEscapeHtml(post.title || 'Entrada del blog');
+    const href = seoEscapeHtml(postPublicPath(post.id));
+    const cover = seoEscapeHtml(`../../${String(post.cover || 'zen_hero.png').replace(/^\//, '')}`);
+    return `<a class="related-post-card" href="${href}">
+          <img src="${cover}" alt="${title}" onerror="this.src='../../zen_hero.png'" />
+          <span>${title}</span>
+        </a>`;
+  }).join('\n        ');
+  return `<nav class="related-posts" aria-label="Entradas relacionadas">
+      <h2>Seguir leyendo</h2>
+      <div class="related-posts-grid">
+        ${cards}
+      </div>
+    </nav>`;
+}
+
+function buildEntryPageHtml(entry, contentHtml, posts = []) {
   const title = seoEscapeHtml(entry.title);
   const seoTitle = seoPlainText(resolveSeoTitle(entry));
   const description = seoPlainText(resolveMetaDescription(entry, contentHtml));
@@ -181,7 +232,7 @@ function buildEntryPageHtml(entry, contentHtml) {
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Zen+Kaku+Gothic+New:wght@300;400;500&family=Noto+Serif:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../../styles.css?v=26" />
+  <link rel="stylesheet" href="../../styles.css?v=27" />
 </head>
 <body>
   <main class="main-content post-page">
@@ -195,6 +246,7 @@ function buildEntryPageHtml(entry, contentHtml) {
         ${contentHtml}
       </div>
     </article>
+    ${buildRelatedPostsHtml(entry, posts)}
   </main>
 
   <footer class="footer">

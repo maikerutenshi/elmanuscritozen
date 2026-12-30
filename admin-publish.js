@@ -325,7 +325,7 @@ async function publishEntry({ title, content, imageFile, seoTitle, metaDescripti
   );
 
   if (typeof ZEN_SEO !== 'undefined') {
-    const entryPageHtml = ZEN_SEO.buildEntryPageHtml(entry, htmlContent);
+    const entryPageHtml = ZEN_SEO.buildEntryPageHtml(entry, htmlContent, posts);
     const entryPagePath = `entrada/${postId}/index.html`;
     await writeOrUpdateRepoFile(
       entryPagePath,
@@ -478,7 +478,7 @@ async function saveExistingEntry({
   );
 
   if (typeof ZEN_SEO !== 'undefined') {
-    const entryPageHtml = ZEN_SEO.buildEntryPageHtml(entry, htmlContent);
+    const entryPageHtml = ZEN_SEO.buildEntryPageHtml(entry, htmlContent, posts);
     await writeOrUpdateRepoFile(
       `entrada/${postId}/index.html`,
       toBase64Utf8(entryPageHtml),
