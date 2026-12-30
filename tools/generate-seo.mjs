@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
-const { buildEntryPageHtml, buildSitemapXml } = require('../admin-seo.js');
+const { buildEntryPageHtml, buildSitemapXml, buildStaticHomeHtml, buildStaticArchiveHtml } = require('../admin-seo.js');
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
@@ -23,3 +23,13 @@ for (const entry of posts) {
 
 fs.writeFileSync(path.join(root, 'sitemap.xml'), buildSitemapXml(posts), 'utf8');
 console.log('sitemap.xml');
+
+for (const [file, builder] of [
+  ['index.html', buildStaticHomeHtml],
+  ['archivo.html', buildStaticArchiveHtml],
+]) {
+  const filePath = path.join(root, file);
+  const html = fs.readFileSync(filePath, 'utf8');
+  fs.writeFileSync(filePath, builder(html, posts), 'utf8');
+  console.log(file);
+}
