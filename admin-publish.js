@@ -166,6 +166,24 @@ async function writeOrUpdateRepoFile(path, contentBase64, message) {
   return writeRepoFile(path, contentBase64, message, existing?.sha);
 }
 
+async function updateStaticListPages(posts) {
+  if (typeof ZEN_SEO === 'undefined') return;
+  const pages = [
+    ['index.html', ZEN_SEO.buildStaticHomeHtml],
+    ['archivo.html', ZEN_SEO.buildStaticArchiveHtml],
+  ];
+  for (const [path, builder] of pages) {
+    const current = await readRepoFile(path);
+    if (!current || typeof builder !== 'function') continue;
+    await writeRepoFile(
+      path,
+      toBase64Utf8(builder(current.content, posts)),
+      'Actualizar enlaces estáticos de entradas',
+      current.sha
+    );
+  }
+}
+
 async function ensureUniquePostId(baseId, posts) {
   if (!posts.some((post) => post.id === baseId)) {
     return baseId;
@@ -319,6 +337,7 @@ async function publishEntry({ title, content, imageFile, seoTitle, metaDescripti
       toBase64Utf8(ZEN_SEO.buildSitemapXml(posts)),
       'Actualizar sitemap'
     );
+    await updateStaticListPages(posts);
   }
 
   await notifyPostPublished(entry);
@@ -470,6 +489,7 @@ async function saveExistingEntry({
       toBase64Utf8(ZEN_SEO.buildSitemapXml(posts)),
       'Actualizar sitemap'
     );
+    await updateStaticListPages(posts);
   }
 
   return entry;
